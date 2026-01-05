@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Flappy Bird</title>
+<style>
+body{
+ margin:0;
+ background:#70c5ce;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ height:100vh;
+ font-family:Arial;
+ overflow:hidden;
+}
+canvas{
+ background:linear-gradient(#70c5ce,#b2e9f2);
+ border-radius:14px;
+}
+#top{
+ position:absolute;
+ top:15px;
+ color:white;
+ text-align:center;
+ width:100%;
+ text-shadow:1px 1px 2px #000;
+ font-size:18px;
+}
+#controls{
+ position:absolute;
+ bottom:15px;
+ width:100%;
+ display:flex;
+ justify-content:center;
+}
+#flyBtn{
+ width:200px;
+ height:70px;
+ font-size:26px;
+ border:none;
+ border-radius:18px;
+ background:#ffcc00;
+ color:#333;
+ font-weight:bold;
+}
+#flyBtn:active{
+ background:#ffdd33;
+}
+</style>
+</head>
+<body>
+
+<div id="top">
+Score: <span id="score">0</span> |
+High Score: <span id="high">0</span>
+</div>
+
+<canvas id="game" width="360" height="500"></canvas>
+
+<div id="controls">
+<button id="flyBtn">TERBANG</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+// === HIGH SCORE ===
+let highScore=localStorage.getItem("flappyKidsHigh") || 0;
+document.getElementById("high").innerText=highScore;
+
+// === GAME SETTING (DIPERMUDAH) ===
+let gravity=0.35;     // lebih ringan
+let jump=-7;          // lompat halus
+let speed=1.8;        // pipa lambat
+let score=0;
+let gameOver=false;
+
+// === BIRD ===
+const bird={
+ x:80,
+ y:250,
+ w:30,
+ h:22,
+ vy:0
+};
+
+// === CLOUDS ===
+let clouds=[];
+for(let i=0;i<4;i++){
+ clouds.push({
+  x:Math.random()*400,
+  y:Math.random()*200,
+  speed:0.2+Math.random()*0.4
+ });
+}
+
+// === PIPES ===
+let pipes=[];
+function spawnPipe(){
+ let gap=170; // LEBAR (RAMAH ANAK)
+ let topHeight=Math.random()*160+60;
+ pipes.push({
+  x:canvas.width,
+  top:topHeight,
+  bottom:topHeight+gap,
+  scored:false
+ });
+}
+spawnPipe();
+
+// === INPUT ===
+document.getElementById("flyBtn").onclick=fly;
+document.addEventListener("click",fly);
+document.addEventListener("touchstart",fly);
+
+function fly(){
+ if(gameOver){
+  reset();
+  return;
+ }
+ bird.vy=jump;
+}
+
+// === RESET ===
+function reset(){
+ bird.y=250;
+ bird.vy=0;
+ pipes=[];
+ score=0;
+ gameOver=false;
+ spawnPipe();
+}
+
+// === UPDATE ===
+function update(){
+ if(gameOver) return;
+
+ bird.vy+=gravity;
+ bird.y+=bird.vy;
+
+ if(bird.y<0 || bird.y>canvas.height){
+  endGame();
+ }
+
+ // clouds
+ clouds.forEach(c=>{
+  c.x-=c.speed;
+  if(c.x<-60) c.x=canvas.width+60;
+ });
+
+ // pipes
+ pipes.forEach(p=>{
+  p.x-=speed;
+
+  if(
+   bird.x+bird.w>p.x &&
+   bird.x<p.x+50 &&
+   (bird.y<p.top || bird.y+bird.h>p.bottom)
+  ){
+   endGame();
+  }
+
+  if(!p.scored && p.x+50<bird.x){
+   score++;
+   p.scored=true;
+  }
+ });
+
+ if(pipes[0].x<-60){
+  pipes.shift();
+  spawnPipe();
+ }
+
+ document.getElementById("score").innerText=score;
+}
+
+// === END GAME ===
+function endGame(){
+ gameOver=true;
+ if(score>highScore){
+  highScore=score;
+  localStorage.setItem("flappyKidsHigh",highScore);
+  document.getElementById("high").innerText=highScore;
+ }
+}
+
+// === DRAW ===
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ // clouds
+ ctx.fillStyle="#fff";
+ clouds.forEach(c=>{
+  ctx.beginPath();
+  ctx.arc(c.x,c.y,18,0,Math.PI*2);
+  ctx.arc(c.x+20,c.y+10,20,0,Math.PI*2);
+  ctx.arc(c.x+40,c.y,18,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ // bird (lucu & sederhana)
+ ctx.fillStyle="yellow";
+ ctx.fillRect(bird.x,bird.y,bird.w,bird.h);
+ ctx.fillStyle="orange";
+ ctx.fillRect(bird.x+bird.w-6,bird.y+6,6,6);
+
+ // pipes
+ ctx.fillStyle="#3cb371";
+ pipes.forEach(p=>{
+  ctx.fillRect(p.x,0,50,p.top);
+  ctx.fillRect(p.x,p.bottom,50,canvas.height);
+ });
+
+ if(gameOver){
+  ctx.fillStyle="rgba(0,0,0,.4)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#fff";
+  ctx.font="26px Arial";
+  ctx.fillText("SELESAI",120,240);
+  ctx.font="16px Arial";
+  ctx.fillText("Tekan TERBANG untuk main lagi",45,270);
+ }
+}
+
+// === LOOP ===
+function loop(){
+ update();
+ draw();
+ requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+  </html>
